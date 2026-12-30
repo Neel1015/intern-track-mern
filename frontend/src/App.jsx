@@ -6,7 +6,6 @@ const AUTH_API = `${BASE_URL}/api/auth`;
 const STATUSES = ["Applied", "Interview", "Offer", "Rejected"];
 
 export default function App() {
-  // Auth state
   const [token, setToken] = useState(() => localStorage.getItem("token") || "");
   const [user, setUser] = useState(() => {
     try {
@@ -23,7 +22,6 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
-  // Dashboard state
   const [items, setItems] = useState([]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [company, setCompany] = useState("");
@@ -48,23 +46,16 @@ export default function App() {
     e.preventDefault();
     setAuthError("");
     setAuthLoading(true);
-
     try {
       const endpoint = isRegister ? `${AUTH_API}/register` : `${AUTH_API}/login`;
-      const payload = isRegister
-        ? { name, email, password }
-        : { email, password };
-
+      const payload = isRegister ? { name, email, password } : { email, password };
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Authentication failed");
-      }
+      if (!res.ok) throw new Error(data.message || "Authentication failed");
 
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
@@ -85,16 +76,9 @@ export default function App() {
     setLoading(true);
     setError("");
     try {
-      const url =
-        filter === "All"
-          ? API
-          : `${API}?status=${encodeURIComponent(filter)}`;
+      const url = filter === "All" ? API : `${API}?status=${encodeURIComponent(filter)}`;
       const res = await fetch(url, { headers: authHeaders() });
-
-      if (res.status === 401) {
-        handleLogout();
-        return;
-      }
+      if (res.status === 401) return handleLogout();
       if (!res.ok) throw new Error("Failed to load applications");
       setItems(await res.json());
     } catch (e) {
@@ -105,9 +89,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (token) {
-      loadItems(statusFilter);
-    }
+    if (token) loadItems(statusFilter);
   }, [token, statusFilter]);
 
   const handleAdd = async (e) => {
@@ -118,16 +100,9 @@ export default function App() {
       const res = await fetch(API, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({
-          company: company.trim(),
-          role: role.trim(),
-          status: "Applied",
-        }),
+        body: JSON.stringify({ company: company.trim(), role: role.trim(), status: "Applied" }),
       });
-      if (res.status === 401) {
-        handleLogout();
-        return;
-      }
+      if (res.status === 401) return handleLogout();
       if (!res.ok) throw new Error("Failed to add application");
       setCompany("");
       setRole("");
@@ -145,10 +120,7 @@ export default function App() {
         headers: authHeaders(),
         body: JSON.stringify({ status: newStatus }),
       });
-      if (res.status === 401) {
-        handleLogout();
-        return;
-      }
+      if (res.status === 401) return handleLogout();
       if (!res.ok) throw new Error("Failed to update status");
       loadItems(statusFilter);
     } catch (e) {
@@ -163,10 +135,7 @@ export default function App() {
         method: "DELETE",
         headers: authHeaders(),
       });
-      if (res.status === 401) {
-        handleLogout();
-        return;
-      }
+      if (res.status === 401) return handleLogout();
       if (!res.ok) throw new Error("Failed to delete application");
       loadItems(statusFilter);
     } catch (e) {
@@ -174,59 +143,44 @@ export default function App() {
     }
   };
 
-  // Show Login / Sign Up screen if not logged in
   if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 p-4">
-        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
-          <h1 className="text-2xl font-bold text-center mb-1">
-            InternTrack MERN
-          </h1>
-          <p className="text-sm text-slate-400 text-center mb-6">
+      <div className="auth-page">
+        <div className="auth-card">
+          <h1 className="auth-title">InternTrack MERN</h1>
+          <p className="auth-subtitle">
             {isRegister
               ? "Create your account to start tracking applications"
               : "Sign in to manage your internship pipeline"}
           </p>
 
-          {authError && (
-            <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
-              {authError}
-            </div>
-          )}
+          {authError && <div className="error-box">{authError}</div>}
 
-          <form onSubmit={handleAuthSubmit} className="space-y-4">
+          <form onSubmit={handleAuthSubmit} className="auth-form">
             {isRegister && (
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">
-                  Full Name
-                </label>
+              <div className="field">
+                <label>Full Name</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Neel Gokhale"
                   required
-                  className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500"
                 />
               </div>
             )}
-
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Email</label>
+            <div className="field">
+              <label>Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 required
-                className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500"
               />
             </div>
-
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">
-                Password
-              </label>
+            <div className="field">
+              <label>Password</label>
               <input
                 type="password"
                 value={password}
@@ -234,24 +188,14 @@ export default function App() {
                 placeholder="••••••••"
                 required
                 minLength={6}
-                className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500"
               />
             </div>
-
-            <button
-              type="submit"
-              disabled={authLoading}
-              className="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-medium text-white transition disabled:opacity-50"
-            >
-              {authLoading
-                ? "Please wait..."
-                : isRegister
-                ? "Create Account"
-                : "Sign In"}
+            <button type="submit" disabled={authLoading} className="btn-primary">
+              {authLoading ? "Please wait..." : isRegister ? "Create Account" : "Sign In"}
             </button>
           </form>
 
-          <p className="text-sm text-slate-400 text-center mt-5">
+          <p className="auth-switch">
             {isRegister ? "Already have an account?" : "Don't have an account?"}{" "}
             <button
               type="button"
@@ -259,7 +203,7 @@ export default function App() {
                 setIsRegister(!isRegister);
                 setAuthError("");
               }}
-              className="text-indigo-400 hover:text-indigo-300 font-medium"
+              className="link-btn"
             >
               {isRegister ? "Sign In" : "Sign Up"}
             </button>
@@ -269,131 +213,83 @@ export default function App() {
     );
   }
 
-  // Stats
   const total = items.length;
   const applied = items.filter((i) => i.status === "Applied").length;
   const interview = items.filter((i) => i.status === "Interview").length;
   const offer = items.filter((i) => i.status === "Offer").length;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
+    <div className="dashboard-page">
+      <div className="container">
+        <header className="topbar">
           <div>
-            <h1 className="text-2xl font-bold">InternTrack MERN</h1>
-            <p className="text-sm text-slate-400">
-              Welcome back{user?.name ? `, ${user.name}` : ""}
-            </p>
+            <h1>InternTrack MERN</h1>
+            <p className="muted">Welcome back{user?.name ? `, ${user.name}` : ""}</p>
           </div>
-          <button
-            onClick={handleLogout}
-            className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm text-slate-200 transition"
-          >
+          <button onClick={handleLogout} className="btn-secondary">
             Logout
           </button>
+        </header>
+
+        <div className="stats-grid">
+          <div className="stat-card"><span>Total Shown</span><strong>{total}</strong></div>
+          <div className="stat-card"><span>Applied</span><strong className="blue">{applied}</strong></div>
+          <div className="stat-card"><span>Interview</span><strong className="amber">{interview}</strong></div>
+          <div className="stat-card"><span>Offer</span><strong className="green">{offer}</strong></div>
         </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
-            <div className="text-xs text-slate-400">Total Shown</div>
-            <div className="text-2xl font-bold">{total}</div>
-          </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
-            <div className="text-xs text-slate-400">Applied</div>
-            <div className="text-2xl font-bold text-blue-400">{applied}</div>
-          </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
-            <div className="text-xs text-slate-400">Interview</div>
-            <div className="text-2xl font-bold text-amber-400">{interview}</div>
-          </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
-            <div className="text-xs text-slate-400">Offer</div>
-            <div className="text-2xl font-bold text-emerald-400">{offer}</div>
-          </div>
-        </div>
-
-        {/* Add Form */}
-        <form onSubmit={handleAdd} className="flex flex-col sm:flex-row gap-3 mb-5">
+        <form onSubmit={handleAdd} className="add-form">
           <input
             type="text"
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             placeholder="Company (e.g., Frigga Cloud)"
-            className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500"
           />
           <input
             type="text"
             value={role}
             onChange={(e) => setRole(e.target.value)}
             placeholder="Role (e.g., Software Developer Intern)"
-            className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500"
           />
-          <button
-            type="submit"
-            className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-medium text-white transition"
-          >
-            + Add
-          </button>
+          <button type="submit" className="btn-primary add-btn">+ Add</button>
         </form>
 
-        {/* Status Filters */}
-        <div className="flex flex-wrap gap-2 mb-5">
+        <div className="filters">
           {["All", ...STATUSES].map((s) => (
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
-                statusFilter === s
-                  ? "bg-indigo-600 border-indigo-500 text-white"
-                  : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800"
-              }`}
+              className={`chip ${statusFilter === s ? "active" : ""}`}
             >
               {s}
             </button>
           ))}
         </div>
 
-        {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
-            {error}
-          </div>
-        )}
+        {error && <div className="error-box">{error}</div>}
 
-        {/* List */}
         {loading ? (
-          <p className="text-slate-400 text-sm">Loading applications...</p>
+          <p className="muted">Loading applications...</p>
         ) : items.length === 0 ? (
-          <p className="text-slate-400 text-sm">No applications found.</p>
+          <p className="muted">No applications found.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="list">
             {items.map((item) => (
-              <div
-                key={item._id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-lg p-4"
-              >
+              <div key={item._id} className="list-item">
                 <div>
-                  <div className="font-semibold">{item.company}</div>
-                  <div className="text-sm text-slate-400">{item.role}</div>
+                  <div className="item-company">{item.company}</div>
+                  <div className="item-role">{item.role}</div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="item-actions">
                   <select
                     value={item.status}
-                    onChange={(e) =>
-                      handleStatusChange(item._id, e.target.value)
-                    }
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                    onChange={(e) => handleStatusChange(item._id, e.target.value)}
                   >
                     {STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
+                      <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
-                  <button
-                    onClick={() => handleDelete(item._id)}
-                    className="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs border border-red-500/20 transition"
-                  >
+                  <button onClick={() => handleDelete(item._id)} className="btn-danger">
                     Delete
                   </button>
                 </div>
