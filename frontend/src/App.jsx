@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API = "http://localhost:5000/api/applications";
+const API = "https://intern-track-backend-wkdt.onrender.com/api/applications";
 const STATUSES = ["Applied", "Interview", "Offer", "Rejected"];
 
 export default function App() {
