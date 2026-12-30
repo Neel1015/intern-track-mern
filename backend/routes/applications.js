@@ -1,7 +1,9 @@
-﻿import { Router } from "express";
+﻿import auth from "../middleware/auth.js";
+import { Router } from "express";
 import Application from "../models/Application.js";
 
 const router = Router();
+router.use(auth);
 
 router.get("/", async (req, res, next) => {
   try {
